@@ -2,32 +2,30 @@
 
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Swords, CalendarDays, Dices, Menu, X, Plus, Trash2, Search, Pencil, Shield, Target, RefreshCw, Lock, ArrowUpDown } from "lucide-react";
-import { supabase } from "../lib/supabase";
 
-type Member = { id: string; name: string; job: string; power: number; defense: number; accuracy: number };
-const getTotalPower = (m: Member) => Number(m.power || 0) + Number(m.defense || 0) + Number(m.accuracy || 0);
+type Member = { equipment:(number|null)[]; skills:string[]; guild:string; current:number|null; previous:number|null; id: string; name: string; job: string; power: number; defense: number; accuracy: number };
+const getTotalPower = (m:Member) => m.power+m.defense+m.accuracy;
 type BossRecord = { id: string; week: number; date: string; boss: string; score: number; participants: string[] };
 type AppData = { members: Member[]; records: BossRecord[] };
 
 const menus = [
   { key: "dashboard", label: "대시보드", icon: LayoutDashboard },
-  { key: "members", label: "길드원 목록", icon: Users },
+  { key: "members", label: "스펙 순위", icon: Users },
   { key: "boss", label: "보스 참여 기록", icon: Swords },
   { key: "stats", label: "참여율 기록", icon: CalendarDays },
   { key: "ladder", label: "사다리 게임", icon: Dices },
 ] as const;
 type MenuKey = typeof menus[number]["key"];
 
-const ADMIN_PASSWORD = "7979";
-
-function requireAdmin(): boolean {
-  const password = window.prompt("관리자 비밀번호를 입력해주세요.");
-  if (password === null) return false;
-  if (password !== ADMIN_PASSWORD) {
-    window.alert("관리자 비밀번호가 올바르지 않습니다.");
-    return false;
-  }
-  return true;
+async function request(action:string,row:Partial<BossRecord>={}){
+ const password=action==="read"?undefined:prompt("관리자 비밀번호");
+ if(password===null)return {error:{message:"취소했습니다."},data:null};
+ try{
+ const res=await fetch("/api/guild",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,row,password,access:sessionStorage.getItem("guild")})});
+ const result=await res.json();
+ if(res.status===401) sessionStorage.removeItem("guild");
+ return result.error?{error:{message:result.error},data:null}:{error:null,data:action==="read"?result:result.data};
+ }catch{return {error:{message:"연결 실패. 새로고침해 주세요."},data:null}}
 }
 
 export default function GuildManager() {
@@ -36,28 +34,27 @@ export default function GuildManager() {
   const [data, setData] = useState<AppData>({ members: [], records: [] });
   const [loading, setLoading] = useState(true);
 
-  const load = async () => {
-    setLoading(true);
-    const [{ data: members, error: membersError }, { data: records, error: recordsError }] = await Promise.all([
-      supabase.from("members").select("*").order("name"),
-      supabase.from("boss_records").select("*").order("date", { ascending: false }),
-    ]);
-    if (membersError || recordsError) {
-      window.alert(membersError?.message || recordsError?.message || "데이터를 불러오지 못했습니다.");
-    }
-    setData({ members: (members || []) as Member[], records: (records || []) as BossRecord[] });
+  const [access,setAccess]=useState("");
+  const [ready,setReady]=useState(false);
+  const [issue,setIssue]=useState("");
+  const load=async()=>{
+    if(!ready)setLoading(true);
+    const result=await request("read");
     setLoading(false);
+    if(result.error){setIssue(result.error.message);return;}
+    setIssue("");setReady(true);setData(result.data);
   };
+  useEffect(()=>{if(sessionStorage.getItem("guild"))void load();else setLoading(false)},[]);
+  useEffect(()=>{
+    if(!ready||active!=="members")return;
+    const timer=setInterval(()=>{if(!document.hidden)void load()},60000);
+    return ()=>clearInterval(timer);
+  },[ready,active]);
+  if(!ready)return <main className="main"><form className="panel" onSubmit={e=>{e.preventDefault();sessionStorage.setItem("guild",access);setAccess("");void load()}}>
+    <h2>RAVEN2 길드 관리</h2><p>{issue}</p><input type="password" required placeholder="길드 비밀번호" value={access} onChange={e=>setAccess(e.target.value)}/>
+    <button className="primary" disabled={loading}>{loading?"연결 중":"입장"}</button></form></main>;
 
-  useEffect(() => {
-    load();
-    const channel = supabase
-      .channel("guild-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "members" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "boss_records" }, load)
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, []);
+
 
   const title = menus.find((m) => m.key === active)?.label || "대시보드";
 
@@ -85,7 +82,7 @@ export default function GuildManager() {
           <div><div className="crumb">RAVEN2 / {title}</div><h1>{title}</h1></div>
           <button className="refresh" onClick={load} title="새로고침"><RefreshCw size={17} /></button>
         </header>
-        <section className="content">
+        <section className="content">{issue && <p role="alert">{issue}</p>}
           {loading ? <div className="loading-page">데이터 불러오는 중...</div> : <>
             {active === "dashboard" && <Dashboard data={data} />}
             {active === "members" && <Members data={data} setData={setData} />}
@@ -103,7 +100,7 @@ function Dashboard({ data }: { data: AppData }) {
   const avg = (key: "power" | "defense" | "accuracy") => data.members.length ? Math.round(data.members.reduce((sum, m) => sum + m[key], 0) / data.members.length) : 0;
   const total = data.records.reduce((sum, r) => sum + r.participants.length, 0);
   return <div className="stack">
-    <PageIntro title="🌸 길드 대시보드" desc="모든 길드원이 공유하는 실시간 길드 현황입니다." />
+    <PageIntro title="🌸 길드 대시보드" desc="모든 길드원이 공유하는 Google Sheets 기반 길드 현황입니다." />
     <div className="cards">
       <StatCard icon={<Users />} label="총 길드원" value={`${data.members.length}명`} />
       <StatCard icon={<Swords />} label="평균 공격력" value={avg("power").toLocaleString()} />
@@ -135,142 +132,39 @@ function PageIntro({ title, desc }: { title: string; desc: string }) { return <d
 
 function Members({ data, setData }: { data: AppData; setData: React.Dispatch<React.SetStateAction<AppData>> }) {
   const [q, setQ] = useState("");
-  const [editing, setEditing] = useState<Member | null>(null);
-  const [form, setForm] = useState({ name: "", job: "", power: "", defense: "", accuracy: "" });
-  const [saving, setSaving] = useState(false);
-  const [sortBy, setSortBy] = useState<"name" | "job" | "power">("power");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const filtered = data.members.filter(m => `${m.name} ${m.job}`.toLowerCase().includes(q.trim().toLowerCase()));
-  const list = [...filtered].sort((a, b) => {
-    let result = 0;
-    if (sortBy === "name" || sortBy === "job") result = String(a[sortBy] || "").localeCompare(String(b[sortBy] || ""), "ko");
-    else result = getTotalPower(a) - getTotalPower(b);
-    return sortDir === "asc" ? result : -result;
-  });
-  const reset = () => { setEditing(null); setForm({ name: "", job: "", power: "", defense: "", accuracy: "" }); };
-  const startEdit = (m: Member) => {
-    setEditing(m);
-    setForm({ name: m.name, job: m.job || "", power: String(m.power), defense: String(m.defense), accuracy: String(m.accuracy) });
-  };
-
-  const save = async () => {
-    if (!form.name.trim()) return window.alert("닉네임을 입력해주세요.");
-    setSaving(true);
-    const row = { name: form.name.trim(), job: form.job.trim(), power: Number(form.power) || 0, defense: Number(form.defense) || 0, accuracy: Number(form.accuracy) || 0 };
-    const result = editing
-      ? await supabase.from("members").update(row).eq("id", editing.id).select().single()
-      : await supabase.from("members").insert(row).select().single();
-    if (result.error) {
-      setSaving(false);
-      return window.alert(`저장 실패: ${result.error.message}`);
-    }
-    const { data: members, error } = await supabase.from("members").select("*").order("name");
-    setSaving(false);
-    if (error) return window.alert(`목록 새로고침 실패: ${error.message}`);
-    setData(d => ({ ...d, members: (members || []) as Member[] }));
-    reset();
-  };
-
-  const del = async (id: string) => {
-    if (!requireAdmin()) return;
-    const member = data.members.find(m => m.id === id);
-    if (!member) return;
-    if (!window.confirm(`\"${member.name}\" 길드원을 삭제할까요?\n\n기존 보스 참여 기록에서도 이 길드원의 출석이 함께 삭제됩니다.`)) return;
-
-    // 길드원 삭제 전에 해당 길드원의 이름을 모든 보스 참여 기록에서 제거합니다.
-    // 참여자 목록이 text[]로 저장되어 있기 때문에 기존 기록도 함께 정리해야 합니다.
-    const affectedRecords = data.records.filter(r => (r.participants || []).includes(member.name));
-    for (const record of affectedRecords) {
-      const nextParticipants = (record.participants || []).filter(name => name !== member.name);
-      const { error: recordError } = await supabase
-        .from("boss_records")
-        .update({ participants: nextParticipants })
-        .eq("id", record.id);
-      if (recordError) {
-        return window.alert(`출석 기록 정리 실패: ${recordError.message}\n\n길드원은 아직 삭제되지 않았습니다.`);
-      }
-    }
-
-    const { error } = await supabase.from("members").delete().eq("id", id);
-    if (error) return window.alert(`삭제 실패: ${error.message}`);
-
-    setData(d => ({
-      members: d.members.filter(m => m.id !== id),
-      records: d.records.map(r => affectedRecords.some(a => a.id === r.id)
-        ? { ...r, participants: (r.participants || []).filter(name => name !== member.name) }
-        : r)
-    }));
-  };
-
+  const [guild,choose]=useState("");
+  const [sort,order]=useState("current");
+  const pool=data.members.filter(m=>!guild||m.guild===guild);
+  const scores=pool.map(getTotalPower).sort((a,b)=>b-a);
+  const prior=pool.flatMap(m=>m.previous===null?[]:[m.previous]).sort((a,b)=>b-a);
+  const list=pool.filter(m=>(m.name+" "+m.job).toLowerCase().includes(q.trim().toLowerCase())).sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"ko"):sort==="job"?a.job.localeCompare(b.job,"ko"):getTotalPower(b)-getTotalPower(a));
+  function change(x:number|null){
+    return <small className={x===null||!x?"steady":x>0?"gain":"loss"}>{x===null?"신규":x===0?"–":(x>0?"▲ ":"▼ ")+Math.abs(x)}</small>
+  }
   return <div className="stack">
-    <PageIntro title="👥 길드원 목록" desc="길드원 정보를 한눈에 확인하고 검색할 수 있습니다." />
-
-    {/* 등록 영역을 목록보다 위로 이동 */}
-    {!editing && <div className="panel add-member-panel">
-      <div className="panel-title"><span>➕ 길드원 등록</span></div>
-      <div className="form-grid member-add-grid">
-        <input placeholder="닉네임" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-        <input placeholder="직업" value={form.job} onChange={e => setForm({ ...form, job: e.target.value })} />
-        <input type="number" placeholder="공격력" value={form.power} onChange={e => setForm({ ...form, power: e.target.value })} />
-        <input type="number" placeholder="방어력" value={form.defense} onChange={e => setForm({ ...form, defense: e.target.value })} />
-        <input type="number" placeholder="명중" value={form.accuracy} onChange={e => setForm({ ...form, accuracy: e.target.value })} />
-        <button className="primary" disabled={saving} onClick={save}><Plus size={16} /> {saving ? "등록 중..." : "등록"}</button>
-      </div>
-    </div>}
-
-    <div className="members-toolbar">
-      <div className="search member-search"><Search size={17} /><input placeholder="닉네임 또는 직업 검색" value={q} onChange={e => setQ(e.target.value)} /></div>
-      <div className="sort-control">
-        <ArrowUpDown size={15} />
-        <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)} aria-label="길드원 정렬 기준">
-          <option value="power">전체 투력</option>
-          <option value="name">닉네임</option>
-          <option value="job">직업</option>
-        </select>
-        <button className="sort-dir" onClick={() => setSortDir(d => d === "asc" ? "desc" : "asc")} title={sortDir === "asc" ? "내림차순으로 변경" : "오름차순으로 변경"}>
-          {sortDir === "asc" ? "오름차순" : "내림차순"}
-        </button>
-      </div>
-      <span className="muted">검색 결과 {list.length}명 / 전체 {data.members.length}명</span>
-    </div>
-
-    <div className="member-grid">
-      {list.map(m => <div className="member-card" key={m.id}>
-        <div className="member-card-head">
-          <div><strong>{m.name}</strong><span>{m.job || "직업 미등록"}</span></div>
-          <div className="actions">
-            <button title="수정" onClick={() => startEdit(m)}><Pencil size={15} /></button>
-            <button title="삭제" className="danger" onClick={() => del(m.id)}><Trash2 size={15} /></button>
-          </div>
-        </div>
-        <div className="member-stats">
-          <div><span>공격력</span><b>{m.power.toLocaleString()}</b></div>
-          <div><span>방어력</span><b>{m.defense.toLocaleString()}</b></div>
-          <div><span>명중</span><b>{m.accuracy.toLocaleString()}</b></div>
-        </div>
-        <div className="member-total-power"><span>3대 합</span><b>{getTotalPower(m).toLocaleString()}</b></div>
-      </div>)}
-    </div>
-    {!list.length && <div className="panel"><Empty text={q ? "검색 결과가 없습니다." : "등록된 길드원이 없습니다."} /></div>}
-
-    {editing && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) reset(); }}>
-      <div className="member-edit-modal">
-        <div className="modal-head"><div><div className="eyebrow">RAVEN2 MEMBER</div><h3>✏️ 길드원 정보 수정</h3></div><button className="icon-btn" onClick={reset}><X size={20} /></button></div>
-        <div className="edit-grid">
-          <label>닉네임<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
-          <label>직업<input value={form.job} onChange={e => setForm({ ...form, job: e.target.value })} /></label>
-          <label>공격력<input type="number" value={form.power} onChange={e => setForm({ ...form, power: e.target.value })} /></label>
-          <label>방어력<input type="number" value={form.defense} onChange={e => setForm({ ...form, defense: e.target.value })} /></label>
-          <label>명중<input type="number" value={form.accuracy} onChange={e => setForm({ ...form, accuracy: e.target.value })} /></label>
-        </div>
-        <div className="modal-actions"><button className="secondary" onClick={reset}>취소</button><button className="primary" disabled={saving} onClick={save}>{saving ? "저장 중..." : "수정 저장"}</button></div>
-      </div>
-    </div>}
-  </div>;
+    <PageIntro title="스펙 순위" desc="공격력 + 방어력 + 명중 기준 · 이전 합산 대비 · 1분마다 갱신"/>
+    <div className="panel">
+      <div className="specTools"><strong>{guild||"전체 길드"} · {list.length}명</strong>
+      <select aria-label="길드" value={guild} onChange={e=>choose(e.target.value)}><option value="">전체 길드</option>{Array.from(new Set(data.members.map(m=>m.guild))).filter(Boolean).map(x=><option key={x}>{x}</option>)}</select>
+      <select aria-label="정렬" value={sort} onChange={e=>order(e.target.value)}><option value="current">순위순</option><option value="name">아이디순</option><option value="job">직업순</option></select>
+      <input placeholder="아이디 또는 직업 검색" value={q} onChange={e=>setQ(e.target.value)}/></div>
+      <div className="table-wrap"><table className="specRanks"><thead><tr>{["순위","아이디","합계","길드","직업","공","방","명","성의","사역마","무기","1장 전스","2장 전스"].map(x=><th key={x}>{x}</th>)}</tr></thead>
+      <tbody>{list.map(m=>{
+        const total=getTotalPower(m),rank=scores.indexOf(total)+1;
+        const before=m.previous===null?null:prior.indexOf(m.previous)+1;
+        return <tr key={m.id}>
+         <td><b>{rank}위</b>{change(before===null?null:before-rank)}</td>
+         <td className="strong">{m.name}</td>
+         <td><b>{total.toLocaleString()}</b>{change(m.previous===null?null:total-m.previous)}</td>
+         {[m.guild,m.job,m.power,m.defense,m.accuracy,...m.equipment,m.skills[0],m.skills[1]].map((v,i)=><td key={i}>{v??"–"}</td>)}
+        </tr>
+      })}</tbody></table></div>
+      {!list.length&&<Empty text="조건에 맞는 길드원이 없습니다."/>}
+    </div></div>
 }
 
 function BossRecords({ data, setData }: { data: AppData; setData: React.Dispatch<React.SetStateAction<AppData>> }) {
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"}));
   const [boss, setBoss] = useState("");
   const [score, setScore] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -287,7 +181,7 @@ function BossRecords({ data, setData }: { data: AppData; setData: React.Dispatch
 
   const resetEdit = () => {
     setEditing(null);
-    setDate(new Date().toISOString().slice(0, 10));
+    setDate(new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Seoul"}));
     setBoss("");
     setScore("");
     setSelected([]);
@@ -295,9 +189,9 @@ function BossRecords({ data, setData }: { data: AppData; setData: React.Dispatch
 
   const add = async () => {
     if (!boss.trim()) return window.alert("보스명을 입력해주세요.");
-    if (!requireAdmin()) return;
+
     setSaving(true);
-    const { data: record, error } = await supabase.from("boss_records").insert({ date, boss: boss.trim(), score: Number(score) || 0, participants: selected }).select().single();
+const {data:record,error}=await request("add",{date,boss:boss.trim(),score:Number(score)||0,participants:selected});
     setSaving(false);
     if (error) return window.alert(error.message);
     setData(d => ({ ...d, records: [record as BossRecord, ...d.records] }));
@@ -305,7 +199,7 @@ function BossRecords({ data, setData }: { data: AppData; setData: React.Dispatch
   };
 
   const startEdit = (r: BossRecord) => {
-    if (!requireAdmin()) return;
+
     setEditing(r);
     setDate(r.date);
     setBoss(r.boss);
@@ -317,10 +211,8 @@ function BossRecords({ data, setData }: { data: AppData; setData: React.Dispatch
     if (!editing) return;
     if (!boss.trim()) return window.alert("보스명을 입력해주세요.");
     setSaving(true);
-    const { data: record, error } = await supabase.from("boss_records")
-      .update({ date, boss: boss.trim(), score: Number(score) || 0, participants: selected })
-      .eq("id", editing.id)
-      .select().single();
+const {data:record,error}=await request("edit",{id:editing.id,date,boss:boss.trim(),score:Number(score)||0,participants:selected});
+
     setSaving(false);
     if (error) return window.alert(`수정 실패: ${error.message}`);
     setData(d => ({ ...d, records: d.records.map(r => r.id === editing.id ? record as BossRecord : r) }));
@@ -328,17 +220,17 @@ function BossRecords({ data, setData }: { data: AppData; setData: React.Dispatch
   };
 
   const del = async (id: string) => {
-    if (!requireAdmin()) return;
+
     if (!window.confirm("이 기록을 삭제할까요?")) return;
-    const { error } = await supabase.from("boss_records").delete().eq("id", id);
+const {error}=await request("delete",{id});
     if (error) return window.alert(`삭제 실패: ${error.message}`);
     setData(d => ({ ...d, records: d.records.filter(r => r.id !== id) }));
   };
 
   const resetAll = async () => {
-    if (!requireAdmin()) return;
+
     if (!window.confirm("모든 보스 참여 기록을 정말 초기화할까요?\n\n삭제한 기록은 복구할 수 없습니다.")) return;
-    const { error } = await supabase.from("boss_records").delete().not("id", "is", null);
+const {error}=await request("reset");
     if (error) return window.alert(`전체 초기화 실패: ${error.message}`);
     setData(d => ({ ...d, records: [] }));
     resetEdit();

@@ -149,3 +149,12 @@
 .sort-dir:hover{background:#f3f1fb;color:#6653be}
 .members-toolbar .sort-control{margin-left:auto}
 @media(max-width:560px){.members-toolbar .sort-control{margin-left:0;width:100%;justify-content:space-between}.members-toolbar .sort-control select{flex:1}.panel-title .sort-control{width:auto;max-width:100%;flex-wrap:wrap}.panel-title .sort-control select{max-width:95px}.sort-dir{padding:6px 7px}}
+
+.specTools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.specTools strong{margin-right:auto}
+.specTools select,.specTools input{width:auto;max-width:100%;padding:10px;border:1px solid #ccd6e4;border-radius:10px;background:white;color:#24344a}
+.table-wrap .specRanks{min-width:1050px;width:100%;table-layout:auto}
+.specRanks td,.specRanks th{text-align:center;white-space:nowrap;padding:10px 8px}
+.specRanks small{display:block;font-size:12px;font-weight:700;margin-top:3px}
+.specRanks .gain{color:#c43247}.specRanks .loss{color:#2064c7}.specRanks .steady{color:#64748b}
+.specRanks tbody tr:nth-child(-n+3){background:#fffbf1}
