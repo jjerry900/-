@@ -21,9 +21,9 @@ async function request(action:string,row:Partial<BossRecord>={}){
  const password=action==="read"?undefined:prompt("관리자 비밀번호");
  if(password===null)return {error:{message:"취소했습니다."},data:null};
  try{
- const res=await fetch("/api/guild",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,row,password,access:sessionStorage.getItem("guild")})});
+ const res=await fetch("/api/guild",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,row,password})});
  const result=await res.json();
- if(res.status===401) sessionStorage.removeItem("guild");
+
  return result.error?{error:{message:result.error},data:null}:{error:null,data:action==="read"?result:result.data};
  }catch{return {error:{message:"연결 실패. 새로고침해 주세요."},data:null}}
 }
@@ -34,7 +34,7 @@ export default function GuildManager() {
   const [data, setData] = useState<AppData>({ members: [], records: [] });
   const [loading, setLoading] = useState(true);
 
-  const [access,setAccess]=useState("");
+
   const [ready,setReady]=useState(false);
   const [issue,setIssue]=useState("");
   const load=async()=>{
@@ -44,15 +44,13 @@ export default function GuildManager() {
     if(result.error){setIssue(result.error.message);return;}
     setIssue("");setReady(true);setData(result.data);
   };
-  useEffect(()=>{if(sessionStorage.getItem("guild"))void load();else setLoading(false)},[]);
+  useEffect(()=>{void load()},[]);
   useEffect(()=>{
     if(!ready||active!=="members")return;
     const timer=setInterval(()=>{if(!document.hidden)void load()},60000);
     return ()=>clearInterval(timer);
   },[ready,active]);
-  if(!ready)return <main className="main"><form className="panel" onSubmit={e=>{e.preventDefault();sessionStorage.setItem("guild",access);setAccess("");void load()}}>
-    <h2>RAVEN2 길드 관리</h2><p>{issue}</p><input type="password" required placeholder="길드 비밀번호" value={access} onChange={e=>setAccess(e.target.value)}/>
-    <button className="primary" disabled={loading}>{loading?"연결 중":"입장"}</button></form></main>;
+;
 
 
 
