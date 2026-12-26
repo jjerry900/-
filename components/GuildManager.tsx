@@ -30,7 +30,6 @@ async function request(action:string,row:Partial<BossRecord>={}){
 
 export default function GuildManager() {
   const [active, setActive] = useState<MenuKey>("dashboard");
-  const [sidebar, setSidebar] = useState(true);
   const [data, setData] = useState<AppData>({ members: [], records: [] });
   const [loading, setLoading] = useState(true);
 
@@ -58,29 +57,14 @@ export default function GuildManager() {
 
   return (
     <div className="app">
-      <aside className={`sidebar ${sidebar ? "open" : "closed"}`}>
-        <div className="brand">
-          <div className="brand-mark">🏰</div>
-          <div><strong>레이븐2</strong><span>길드 관리 시스템</span></div>
-          <button className="icon-btn mobile-only" onClick={() => setSidebar(false)}><X size={20} /></button>
-        </div>
-        <nav>
-          {menus.map(({ key, label, icon: Icon }) => (
-            <button key={key} className={`nav-item ${active === key ? "active" : ""}`} onClick={() => { setActive(key); if (window.innerWidth <= 900) setSidebar(false); }}>
-              <Icon size={19} /><span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="side-foot">RAVEN2 GUILD MANAGER</div>
-      </aside>
-
-      <main className="main">
-        <header className="topbar">
-          <button className="icon-btn menu-toggle" onClick={() => setSidebar(!sidebar)}><Menu size={21} /></button>
-          <div><div className="crumb">RAVEN2 / {title}</div><h1>{title}</h1></div>
-          <button className="refresh" onClick={load} title="새로고침"><RefreshCw size={17} /></button>
-        </header>
-        <section className="content">{issue && <p role="alert">{issue}</p>}
+      <header className="mast"><div className="rail">
+        <div className="brand"><svg viewBox="0 0 50 48" width="42" height="42" fill="currentColor" aria-hidden="true">
+        <path d="M0 4l20 8 5 10 5-10 20-8-7 11-10 4-8 18-8-18-10-4zM6 19l10 4 6 15-10-9 4 1zM44 19l-10 4-6 15 10-9-4 1zM21 9l4-6 4 6-4 8zM22 41l3-3 3 3-3 5z"/></svg><strong>RAVEN <i>II</i></strong></div>
+        <nav aria-label="길드 메뉴">{menus.map(({key,label,icon:Icon})=>
+          <button key={key} aria-current={active===key?"page":undefined} onClick={()=>{setActive(key);window.scrollTo(0,0)}}><Icon size={17}/>{label}</button>)}</nav>
+        <button className="refresh" onClick={load} aria-label="새로고침" title="새로고침"><RefreshCw size={17}/></button>
+      </div></header>
+      <main className="main" aria-label={title}><section className="content">{issue && <p role="alert">{issue}</p>}
           {loading ? <div className="loading-page">데이터 불러오는 중...</div> : <>
             {active === "dashboard" && <Dashboard data={data} />}
             {active === "members" && <Members data={data} setData={setData} />}
@@ -98,7 +82,22 @@ function Dashboard({ data }: { data: AppData }) {
   const avg = (key: "power" | "defense" | "accuracy") => data.members.length ? Math.round(data.members.reduce((sum, m) => sum + m[key], 0) / data.members.length) : 0;
   const total = data.records.reduce((sum, r) => sum + r.participants.length, 0);
   return <div className="stack">
-    <PageIntro title="🌸 길드 대시보드" desc="모든 길드원이 공유하는 Google Sheets 기반 길드 현황입니다." />
+    <div className="vista">
+      <svg aria-hidden="true" viewBox="0 0 800 220" preserveAspectRatio="xMaxYMid slice">
+       <defs><radialGradient id="sky" cx=".68" cy=".5" r=".58"><stop stopColor="#b5713c"/><stop offset=".52" stopColor="#49404a"/><stop offset="1" stopColor="#172130"/></radialGradient></defs>
+       <path fill="url(#sky)" d="M0 0H800V220H0Z"/>
+       <g fill="none" stroke="#f1bc74" opacity=".5"><circle cx="535" cy="115" r="91"/><circle cx="535" cy="115" r="97" strokeDasharray="1 7"/><path d="M535 0v220M385 115h305"/></g>
+       <circle cx="535" cy="115" r="70" fill="#ffcd83"/>
+       <path fill="#72504a" d="M140 196L320 94l23 7 56-33 37 44 25-12 42 45 70-19 46-42 16 8 62-53 103 96v85H140Z"/>
+       <path fill="#383443" d="M0 150L253 64l45 53 25-5 45 31 66-19 45 38 63-13 90-46 36 15 95-64 37 33v133H0Z"/>
+       <path fill="#131d29" d="M0 154l294-33 99 48 39-5 28 10 31-18v-38l-3-4 8-22 8 22-3 4v9h9V91l-3-5 9-30 9 30-3 5v11h6V71l-4-5 11-40 11 40-4 5v29h6V88l7-20 7 20v40h8v-18l7-19 7 19v45l46 17 73-42 97-11v101H0Z"/>
+       <path fill="#f6b457" d="M534 80h2v10h-2zm0 20h2v8h-2zm-19 1h2v8h-2zm39 0h2v8h-2zm-59 26h2v6h-2zm81 0h2v6h-2z"/>
+       <path fill="#0b131e" d="M0 105l283 36 132 56 103-29 93 25 62-37 127-78v142H0Z"/>
+       <path fill="#151b25" d="M407 45l14 4 12-8-11 13zm33 21 9 2 8-5-8 9zm165-27 10 2 11-6-11 11z"/>
+      </svg>
+      <div><div className="eyebrow">RAVEN II &nbsp; / &nbsp; GUILD REPORT</div><h1>길드 현황</h1>
+      <p>평균 스펙 합계 <b>{data.members.length?Math.round(data.members.reduce((n,m)=>n+getTotalPower(m),0)/data.members.length).toLocaleString():"–"}</b></p></div>
+    </div>
     <div className="cards">
       <StatCard icon={<Users />} label="총 길드원" value={`${data.members.length}명`} />
       <StatCard icon={<Swords />} label="평균 공격력" value={avg("power").toLocaleString()} />
@@ -106,10 +105,10 @@ function Dashboard({ data }: { data: AppData }) {
       <StatCard icon={<Target />} label="평균 명중" value={avg("accuracy").toLocaleString()} />
     </div>
     <div className="grid-2">
-      <div className="panel"><div className="panel-title"><span>⚔️ 최근 보스 기록</span><span className="muted">총 {data.records.length}건</span></div>
+      <div className="panel"><div className="panel-title"><span>최근 보스 기록</span><span className="muted">총 {data.records.length}건</span></div>
         {data.records.length ? <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>날짜</th><th>보스</th><th>참여</th></tr></thead><tbody>{data.records.slice(0, 7).map(r => <tr key={r.id}><td>{r.date}</td><td className="strong">{r.boss}</td><td>{r.participants.length}명</td></tr>)}</tbody></table></div> : <Empty text="등록된 보스 기록이 없습니다." />}
       </div>
-      <div className="panel"><div className="panel-title"><span>📊 전체 참여 현황</span><b>{total}회</b></div><TopMembers data={data} /></div>
+      <div className="panel"><div className="panel-title"><span>보스 참여 상위 5명</span><b>누적 {total}회</b></div><TopMembers data={data} /></div>
     </div>
   </div>;
 }
@@ -126,7 +125,7 @@ function TopMembers({ data }: { data: AppData }) {
 }
 
 function Empty({ text }: { text: string }) { return <div className="empty">{text}</div>; }
-function PageIntro({ title, desc }: { title: string; desc: string }) { return <div className="page-head"><div><div className="eyebrow">RAVEN2 GUILD</div><h2>{title}</h2><p>{desc}</p></div></div>; }
+function PageIntro({ title, desc }: { title: string; desc: string }) { return <div className="page-head"><div><div className="eyebrow">RAVEN2 GUILD</div><h1>{title}</h1><p>{desc}</p></div></div>; }
 
 function Members({ data, setData }: { data: AppData; setData: React.Dispatch<React.SetStateAction<AppData>> }) {
   const [q, setQ] = useState("");
@@ -150,7 +149,7 @@ function Members({ data, setData }: { data: AppData; setData: React.Dispatch<Rea
       <tbody>{list.map(m=>{
         const total=getTotalPower(m),rank=scores.indexOf(total)+1;
         const before=m.previous===null?null:prior.indexOf(m.previous)+1;
-        return <tr key={m.id}>
+        return <tr key={m.id} data-rank={rank}>
          <td><b>{rank}위</b>{change(before===null?null:before-rank)}</td>
          <td className="strong">{m.name}</td>
          <td><b>{total.toLocaleString()}</b>{change(m.previous===null?null:total-m.previous)}</td>
@@ -237,9 +236,9 @@ const {error}=await request("reset");
   const toggle = (name: string) => setSelected(s => s.includes(name) ? s.filter(x => x !== name) : [...s, name]);
 
   return <div className="stack">
-    <PageIntro title="⚔️ 보스 참여 기록" desc="보스 참여 기록을 관리합니다." />
+    <PageIntro title="보스 참여 기록" desc="보스 참여 기록을 관리합니다." />
     <div className="panel">
-      <div className="panel-title"><span>➕ 참여 기록 추가</span><div className="panel-actions"><Lock size={16} /><button className="danger-outline small" onClick={resetAll}>전체 초기화</button></div></div>
+      <div className="panel-title"><span>참여 기록 추가</span><div className="panel-actions"><Lock size={16} /><button className="danger-outline small" onClick={resetAll}>전체 초기화</button></div></div>
       <div className="form-grid boss-form">
         <input type="date" value={date} onChange={e => setDate(e.target.value)} />
         <input placeholder="보스 이름" value={boss} onChange={e => setBoss(e.target.value)} />
@@ -251,7 +250,7 @@ const {error}=await request("reset");
 
     <div className="panel table-panel">
       <div className="panel-title">
-        <span>📋 전체 참여 기록</span>
+        <span>전체 참여 기록</span>
         <div className="sort-control">
           <ArrowUpDown size={15} />
           <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)} aria-label="보스 기록 정렬 기준">
@@ -266,7 +265,7 @@ const {error}=await request("reset");
       </div>
       <div className="table-wrap"><table className="boss-table"><thead><tr><th>날짜</th><th>보스</th><th>점수</th><th>참여자</th><th>관리</th></tr></thead>
         <tbody>{sortedRecords.map(r => <tr key={r.id}>
-          <td>{r.date}</td><td className="strong">{r.boss}</td><td>{r.score.toLocaleString()}</td><td>{r.participants.length ? r.participants.join(", ") : "-"}</td>
+          <td>{r.date}</td><td className="strong">{r.boss}</td><td>{r.score.toLocaleString()}</td><td data-count={"참여자 "+r.participants.length+"명"}>{r.participants.length ? r.participants.join(", ") : "-"}</td>
           <td><div className="actions"><button title="수정" onClick={() => startEdit(r)}><Pencil size={15} /></button><button title="삭제" className="danger" onClick={() => del(r.id)}><Trash2 size={15} /></button></div></td>
         </tr>)}</tbody>
       </table></div>
@@ -275,7 +274,7 @@ const {error}=await request("reset");
 
     {editing && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) resetEdit(); }}>
       <div className="member-edit-modal boss-edit-modal">
-        <div className="modal-head"><div><div className="eyebrow">RAVEN2 BOSS RECORD</div><h3>✏️ 보스 참여 기록 수정</h3></div><button className="icon-btn" onClick={resetEdit}><X size={20} /></button></div>
+        <div className="modal-head"><div><div className="eyebrow">RAVEN2 BOSS RECORD</div><h3>보스 참여 기록 수정</h3></div><button className="icon-btn" onClick={resetEdit}><X size={20} /></button></div>
         <div className="edit-grid boss-edit-grid">
           <label>날짜<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
           <label>보스 이름<input value={boss} onChange={e => setBoss(e.target.value)} /></label>
@@ -291,7 +290,7 @@ const {error}=await request("reset");
 function Stats({ data }: { data: AppData }) {
   const total = data.records.length;
   const rows = data.members.map(m => ({ name: m.name, count: data.records.filter(r => r.participants.includes(m.name)).length })).sort((a, b) => b.count - a.count);
-  return <div className="stack"><PageIntro title="📅 참여율 기록" desc="길드원별 보스 참여 현황을 확인합니다." /><div className="cards"><StatCard icon={<CalendarDays />} label="전체 보스 기록" value={`${total}건`} /><StatCard icon={<Users />} label="전체 참여 횟수" value={`${data.records.reduce((a, r) => a + r.participants.length, 0)}회`} /></div><div className="panel"><div className="panel-title"><span>길드원별 참여 현황</span></div><div className="table-wrap"><table className="stats-table"><thead><tr><th>길드원</th><th>참여 횟수</th><th>참여율</th></tr></thead><tbody>{rows.map(r => <tr key={r.name}><td className="strong">{r.name}</td><td>{r.count}회</td><td><div className="mini-rate"><span>{total ? Math.round(r.count / total * 100) : 0}%</span><i style={{ width: `${total ? Math.min(100, r.count / total * 100) : 0}%` }} /></div></td></tr>)}</tbody></table></div>{!rows.length && <Empty text="길드원을 등록하면 참여율이 표시됩니다." />}</div></div>;
+  return <div className="stack"><PageIntro title="참여율 기록" desc="길드원별 보스 참여 현황을 확인합니다." /><div className="cards"><StatCard icon={<CalendarDays />} label="전체 보스 기록" value={`${total}건`} /><StatCard icon={<Users />} label="전체 참여 횟수" value={`${data.records.reduce((a, r) => a + r.participants.length, 0)}회`} /></div><div className="panel"><div className="panel-title"><span>길드원별 참여 현황</span></div><div className="table-wrap"><table className="stats-table"><thead><tr><th>길드원</th><th>참여 횟수</th><th>참여율</th></tr></thead><tbody>{rows.map(r => <tr key={r.name}><td className="strong">{r.name}</td><td data-total={" / "+total+"회"}>{r.count}회</td><td><div className="mini-rate"><span>{total ? Math.round(r.count / total * 100) : 0}%</span><i style={{width: (total ? r.count / total * 100 : 0)+"%", "--fraction":total ? r.count/total : 0} as React.CSSProperties} /></div></td></tr>)}</tbody></table></div>{!rows.length && <Empty text="길드원을 등록하면 참여율이 표시됩니다." />}</div></div>;
 }
 
 function Ladder({ members }: { members: Member[] }) {
@@ -307,5 +306,5 @@ function Ladder({ members }: { members: Member[] }) {
     m.forEach((p, i) => { map[p] = a[i]; });
     setOut(map);
   };
-  return <div className="stack"><PageIntro title="🎲 사다리 게임" desc="사다리 게임은 관리자 비밀번호 없이 누구나 사용할 수 있습니다." /><div className="grid-2"><div className="panel"><div className="panel-title"><span>참가자</span><button className="small" onClick={() => { setPlayers([]); setOut(null); }}>초기화</button></div><div className="member-picker">{members.map(m => <button key={m.id} className={players.includes(m.name) ? "selected" : ""} onClick={() => setPlayers(s => s.includes(m.name) ? s.filter(x => x !== m.name) : [...s, m.name])}>{m.name}</button>)}</div></div><div className="panel"><div className="panel-title"><span>결과 항목</span><button className="small" onClick={() => setResults([...results, "새 결과"])}><Plus size={14} /> 추가</button></div><div className="result-list">{results.map((r, i) => <input key={i} value={r} onChange={e => setResults(results.map((x, j) => j === i ? e.target.value : x))} />)}</div><button className="primary full" onClick={shuffle}>🎲 사다리 돌리기</button></div></div>{out && <div className="panel"><div className="panel-title"><span>🎉 결과</span></div><div className="result-grid">{Object.entries(out).map(([p, r]) => <div className="result-card" key={p}><strong>{p}</strong><span>{r}</span></div>)}</div></div>}</div>;
+  return <div className="stack"><PageIntro title="사다리 게임" desc="참가자를 고르고 결과 항목을 입력하세요." /><div className="grid-2"><div className="panel"><div className="panel-title"><span>참가자</span><button className="small" onClick={() => { setPlayers([]); setOut(null); }}>초기화</button></div><div className="member-picker">{members.map(m => <button key={m.id} className={players.includes(m.name) ? "selected" : ""} onClick={() => setPlayers(s => s.includes(m.name) ? s.filter(x => x !== m.name) : [...s, m.name])}>{m.name}</button>)}</div></div><div className="panel"><div className="panel-title"><span>결과 항목</span><button className="small" onClick={() => setResults([...results, "새 결과"])}><Plus size={14} /> 추가</button></div><div className="result-list">{results.map((r, i) => <input key={i} value={r} onChange={e => setResults(results.map((x, j) => j === i ? e.target.value : x))} />)}</div><button className="primary full" onClick={shuffle}>사다리 돌리기</button></div></div>{out && <div className="panel"><div className="panel-title"><span>결과</span></div><div className="result-grid">{Object.entries(out).map(([p, r]) => <div className="result-card" key={p}><strong>{p}</strong><span>{r}</span></div>)}</div></div>}</div>;
 }
