@@ -46,7 +46,7 @@ function doPost(e){
   if(!key||key!==PropertiesService.getScriptProperties().getProperty('SHEET_KEY')) return reply({error:'연결 키를 확인하세요.'});
   lock.waitLock(10000);
   const book=SpreadsheetApp.openById(BOOK);
-  if(action==='memoRead'||action==='memoAppend') return memo(book,action,row);
+  if(action==='memoRead'||action==='memoAppend'||action==='memoDelete') return memo(book,action,row);
   let tab=book.getSheetByName('RAVEN2_보스기록');
   if(!tab&&action==='add'){
    tab=book.insertSheet('RAVEN2_보스기록');
@@ -80,13 +80,21 @@ function memo(book,action,row){
  const header=['ID','작성 시각','닉네임','내용'];
  let sheet=book.getSheetByName(name);
  if(!sheet){
-   if(action==='memoRead')return reply({lines:[]});
+   if(action!=='memoAppend')return reply({lines:[]});
    sheet=book.insertSheet(name);
    sheet.appendRow(header);
    sheet.setFrozenRows(1);
  }
  const rows=sheet.getDataRange().getValues();
  if(rows.shift().join()!==header.join())return reply({error:'메모장 열 구성을 확인하세요.'});
+ if(action==='memoDelete'){
+   if(!row||typeof row.id!=='string'||!/^[a-f0-9-]{36}$/.test(row.id))return reply({error:'삭제할 메모를 확인하세요.'});
+   const index=rows.findIndex(r=>r[0]===row.id);
+   if(index!==-1){
+     sheet.deleteRow(index+2);
+     rows.splice(index,1);
+   }
+ }
  const lines=rows.filter(r=>r[0]).map(([id,time,author,text])=>({id,time,author,text}));
  if(action==='memoAppend'&&!lines.some(line=>line.id===row.id)){
    const author=row.author.trim(),text=row.text.trim();
@@ -103,4 +111,5 @@ function memo(book,action,row){
  }
  return reply({lines});
 }
+
 

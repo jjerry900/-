@@ -304,3 +304,7 @@ button:hover,.writer button:hover,.writer button[aria-pressed=true],tr:hover td,
 .brand svg{display:block;width:188px;height:auto}
 @media(max-width:1100px){.brand svg{width:152px}}
 @media(max-width:700px){.brand svg{width:139px}}
+.memo-body{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.memo-body p{flex:1;overflow-wrap:anywhere}
+.notebook .memo-body button{flex:none;background:#fff3ed;color:#9b4029;border:1px solid #f6d6c7;border-radius:16px;gap:4px;padding:6px 10px;font-size:13px}
+.notebook .memo-body button:hover{background:#ffdfd3}
