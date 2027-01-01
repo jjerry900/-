@@ -46,6 +46,7 @@ function doPost(e){
   if(!key||key!==PropertiesService.getScriptProperties().getProperty('SHEET_KEY')) return reply({error:'연결 키를 확인하세요.'});
   lock.waitLock(10000);
   const book=SpreadsheetApp.openById(BOOK);
+  if(action==='memoRead'||action==='memoAppend') return memo(book,action,row);
   let tab=book.getSheetByName('RAVEN2_보스기록');
   if(!tab&&action==='add'){
    tab=book.insertSheet('RAVEN2_보스기록');
@@ -74,3 +75,32 @@ function doPost(e){
  }catch(err){return reply({error:'시트 처리 실패. '+err.message});}
  finally{if(lock.hasLock()){SpreadsheetApp.flush();lock.releaseLock();}}
 }
+function memo(book,action,row){
+ const name='RAVEN2_메모장';
+ const header=['ID','작성 시각','닉네임','내용'];
+ let sheet=book.getSheetByName(name);
+ if(!sheet){
+   if(action==='memoRead')return reply({lines:[]});
+   sheet=book.insertSheet(name);
+   sheet.appendRow(header);
+   sheet.setFrozenRows(1);
+ }
+ const rows=sheet.getDataRange().getValues();
+ if(rows.shift().join()!==header.join())return reply({error:'메모장 열 구성을 확인하세요.'});
+ const lines=rows.filter(r=>r[0]).map(([id,time,author,text])=>({id,time,author,text}));
+ if(action==='memoAppend'&&!lines.some(line=>line.id===row.id)){
+   const author=row.author.trim(),text=row.text.trim();
+   if(!author||author.length>256||!text||text.length>2000||!/^[a-f0-9-]{36}$/.test(row.id))
+     return reply({error:'입력 내용을 확인하세요.'});
+   if(!members(book.getSheetByName('스펙시트')).some(m=>m.name===author))
+     return reply({error:'현재 길드원 명단에 없는 이름입니다. 상단 새로고침 후 다시 선택하세요.'});
+   const time=new Date().toISOString();
+   const n=sheet.getLastRow()+1;
+   if(n>sheet.getMaxRows())sheet.insertRowAfter(n-1);
+   // Force literal text even when a memo starts with a formula.
+   sheet.getRange(n,1,1,4).setNumberFormat('@').setValues([[row.id,time,"'"+author,"'"+text]]);
+   lines.push({id:row.id,time,author,text});
+ }
+ return reply({lines});
+}
+

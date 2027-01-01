@@ -5,9 +5,16 @@ export async function POST(req:Request){
  if(!url||!key)return fail("SHEET_URL 및 SHEET_KEY 설정을 확인하세요.",503);
  try{
   const {action,row,password}=await req.json();
-  if(action!=="read"&&!admin)return fail("ADMIN_PASSWORD 설정이 필요합니다.",503);
-  if(action!=="read"&&password!==admin)return fail("관리자 비밀번호가 틀렸습니다.",403);
+  const publicAction=["read","memoRead","memoAppend"].includes(action);
+  if(action==="memoAppend" && (
+    typeof row?.author!=="string" || !row.author.trim() || row.author.length>256 ||
+    typeof row.text!=="string" || !row.text.trim() || row.text.length>2000 ||
+    typeof row.id!=="string" || !/^[a-f0-9-]{36}$/.test(row.id)
+  )) return fail("길드원 선택과 메모 내용을 확인하세요.");
+  if(!publicAction&&!admin)return fail("ADMIN_PASSWORD 설정이 필요합니다.",503);
+  if(!publicAction&&password!==admin)return fail("관리자 비밀번호가 틀렸습니다.",403);
   const res=await fetch(url,{method:"POST",body:JSON.stringify({key,action,row}),cache:"no-store",signal:AbortSignal.timeout(25000)});
   return NextResponse.json(await res.json());
  }catch{return fail("Apps Script 배포 주소와 접근 권한을 확인하세요.",502)}
 }
+

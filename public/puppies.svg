@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 210">
+<defs>
+<g id="flower" fill="#fffdf5" stroke="#f4bc77" stroke-width=".8"><circle cx="0" cy="-9" r="7"/><circle cx="9" cy="-2" r="7"/><circle cx="5" cy="8" r="7"/><circle cx="-5" cy="8" r="7"/><circle cx="-9" cy="-2" r="7"/><circle r="5" fill="#ffbf48"/></g>
+<g id="pup" stroke="#65546c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="#fff">
+<path d="M24 39Q30 27 41 29C42 17 59 19 58 30Q70 40 56 47Q51 58 36 51Z"/>
+<ellipse cy="37" rx="32" ry="22" fill="#f3eef9"/>
+<path d="M-27 21L0 46L28 21Z" fill="currentColor"/>
+<path d="M-27 51Q-30 37-18 39Q-10 32-5 42Q3 46-4 57Q-23 64-27 51ZM27 51Q30 37 18 39Q10 32 5 42Q-3 46 4 57Q23 64 27 51Z"/>
+<path d="M-49 2Q-61-6-53-18Q-57-31-45-37Q-45-51-31-51Q-25-65-11-60Q0-71 12-60Q26-65 32-51Q46-51 46-37Q59-30 53-17Q61-6 49 3Q50 17 36 18Q30 30 17 26Q9 34 0 30Q-12 35-19 26Q-32 30-37 18Q-51 16-49 2Z"/>
+<path d="M-44-11Q-49-3-40 1M44-11Q49-3 40 1M-14-47Q-10-54-4-50M-16 7Q-22-2-10-5M16 7Q22-2 10-5" stroke="#e8e1f0" stroke-width="2.6"/><g stroke="none">
+<ellipse cx="-29" cy="2" rx="8" ry="5" fill="#ffb2b6"/><ellipse cx="29" cy="2" rx="8" ry="5" fill="#ffb2b6"/>
+<g fill="#432f3c"><circle cx="-18" cy="-10" r="6.6"/><circle cx="18" cy="-10" r="6.6"/><ellipse cy="-3" rx="6" ry="4.4"/></g>
+<circle fill="white" cx="-20" cy="-12" r="2.4"/><circle fill="white" cx="16" cy="-12" r="2.4"/></g>
+<path d="M-6 6V11C-6 21 6 21 6 11V6" stroke-width="2.4" fill="#ff879c"/>
+<path d="M0 0V3Q-5 11-12 4M0 3Q5 11 12 4" fill="none" stroke-width="2.6"/>
+</g>
+</defs>
+<path fill="white" opacity=".86" d="M45 105q-20-29 16-30c1-39 58-44 65-6q37-6 32 36ZM373 74q-11-21 14-24c2-39 51-40 59-9q35-4 34 33Z"/>
+<path fill="#bee6cc" d="M0 210Q99 108 258 167Q475 84 560 130V210"/>
+<path fill="#97d9bd" d="M60 210Q292 108 560 193V210"/>
+<ellipse fill="#75bca5" cx="286" cy="174" rx="82" ry="9"/>
+<use href="#pup" color="#ff90b5" transform="translate(285 104) scale(1.2)"/>
+<use href="#flower" transform="translate(244 48) rotate(-15) scale(.89)"/>
+<use href="#pup" color="#9b8ee2" transform="translate(417 133) scale(-.72 .72)"/>
+<use href="#flower" x="138" y="170"/><use href="#flower" x="487" y="184"/><use href="#flower" transform="translate(184 196) scale(.6)"/>
+<path fill="#ff83a5" d="M360 72C311 42 356 29 360 47C378 18 395 53 360 72"/>
+<path fill="#ffbf49" d="M191 53l5 14 13 5-13 5-5 15-5-15-14-5 14-5ZM495 98l4 10 10 4-10 4-4 12-4-12-11-4 11-4Z"/>
+</svg>
+
+
