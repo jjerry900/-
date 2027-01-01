@@ -308,3 +308,15 @@ button:hover,.writer button:hover,.writer button[aria-pressed=true],tr:hover td,
 .memo-body p{flex:1;overflow-wrap:anywhere}
 .notebook .memo-body button{flex:none;background:#fff3ed;color:#9b4029;border:1px solid #f6d6c7;border-radius:16px;gap:4px;padding:6px 10px;font-size:13px}
 .notebook .memo-body button:hover{background:#ffdfd3}
+.paper{max-height:82vh;min-height:280px}
+.paper:has(.empty),.memo-search:has(button)+.paper{min-height:0}
+.memo-search{display:flex;align-items:center;gap:8px;padding:4px 12px;margin:16px 18px 0;background:#fffcf1;border:1px solid var(--line);border-radius:14px;color:var(--gold)}
+.memo-search input{flex:1;width:0;background:none;border:0;padding:10px 0;font-size:14px}
+.notebook .memo-search button{background:none;color:var(--dim);border:0;padding:6px}
+.memo-tools{display:flex;gap:6px}
+.notebook .memo-tools button:first-child,.edit-note button:first-child{background:#edf6dc;color:#43612a;border-color:#d2e6b0}
+.edit-note{width:min(92%,540px);border:2px solid var(--line);border-radius:22px;color:var(--ink);padding:24px}
+.edit-note::backdrop{background:#38281566}
+.edit-note textarea{margin:16px 0}
+.edit-note>div{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:700px){.memo-body{flex-direction:column;gap:8px}.memo-tools{align-self:flex-end}.memo-search{margin:12px 10px 0}.paper small{display:inline;margin-left:6px}}

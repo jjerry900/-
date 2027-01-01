@@ -5,7 +5,12 @@ export async function POST(req:Request){
  if(!url||!key)return fail("SHEET_URL 및 SHEET_KEY 설정을 확인하세요.",503);
  try{
   const {action,row,password}=await req.json();
-  const publicAction=["read","memoRead","memoAppend","memoDelete"].includes(action);
+  const publicAction=["read","memoRead","memoAppend","memoDelete","memoEdit"].includes(action);
+  if(action==="memoEdit"&&(
+    typeof row?.id!=="string"||!/^[a-f0-9-]{36}$/.test(row.id)||
+    typeof row.text!=="string"||!row.text.trim()||row.text.length>2000||
+    typeof row.original!=="string"||row.original.length>2000
+  ))return fail("수정 내용을 확인하세요.");
   if(action==="memoDelete"&&(typeof row?.id!=="string"||!/^[a-f0-9-]{36}$/.test(row.id)))return fail("삭제할 메모를 확인하세요.");
   if(action==="memoAppend" && (
     typeof row?.author!=="string" || !row.author.trim() || row.author.length>256 ||
@@ -18,5 +23,6 @@ export async function POST(req:Request){
   return NextResponse.json(await res.json());
  }catch{return fail("Apps Script 배포 주소와 접근 권한을 확인하세요.",502)}
 }
+
 
 

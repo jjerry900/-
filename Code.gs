@@ -46,7 +46,7 @@ function doPost(e){
   if(!key||key!==PropertiesService.getScriptProperties().getProperty('SHEET_KEY')) return reply({error:'연결 키를 확인하세요.'});
   lock.waitLock(10000);
   const book=SpreadsheetApp.openById(BOOK);
-  if(action==='memoRead'||action==='memoAppend'||action==='memoDelete') return memo(book,action,row);
+  if(action==='memoRead'||action==='memoAppend'||action==='memoDelete'||action==='memoEdit') return memo(book,action,row);
   let tab=book.getSheetByName('RAVEN2_보스기록');
   if(!tab&&action==='add'){
    tab=book.insertSheet('RAVEN2_보스기록');
@@ -80,13 +80,30 @@ function memo(book,action,row){
  const header=['ID','작성 시각','닉네임','내용'];
  let sheet=book.getSheetByName(name);
  if(!sheet){
+   if(action==='memoEdit')return reply({error:'메모가 삭제되었습니다.'});
    if(action!=='memoAppend')return reply({lines:[]});
    sheet=book.insertSheet(name);
    sheet.appendRow(header);
    sheet.setFrozenRows(1);
  }
  const rows=sheet.getDataRange().getValues();
- if(rows.shift().join()!==header.join())return reply({error:'메모장 열 구성을 확인하세요.'});
+ const titles=rows.shift().join();
+ if(titles!==header.join()&&titles!==header.concat('수정 시각').join())return reply({error:'메모장 열 구성을 확인하세요.'});
+ if(action==='memoEdit'){
+   if(!row||typeof row.id!=='string'||!/^[a-f0-9-]{36}$/.test(row.id)||typeof row.text!=='string'||!row.text.trim()||row.text.length>2000)
+     return reply({error:'수정 내용을 확인하세요.'});
+   const index=rows.findIndex(r=>r[0]===row.id);
+   if(index<0)return reply({error:'이미 삭제된 메모입니다.'});
+   const r=rows[index];
+   if(String(r[3])!==row.original||String(r[4]||'')!==(row.version||'')){
+     return reply({error:'다른 사람이 먼저 수정했습니다. 내용을 복사해 두고 취소한 뒤 최신 메모를 확인하세요.'});
+   }
+   if(titles===header.join())sheet.getRange(1,5).setValue('수정 시각');
+   const stamp=new Date().toISOString();
+   r[3]=row.text.trim();
+   r[4]=stamp;
+   sheet.getRange(index+2,4,1,2).setNumberFormat('@').setValues([["'"+r[3],stamp]]);
+ }
  if(action==='memoDelete'){
    if(!row||typeof row.id!=='string'||!/^[a-f0-9-]{36}$/.test(row.id))return reply({error:'삭제할 메모를 확인하세요.'});
    const index=rows.findIndex(r=>r[0]===row.id);
@@ -95,7 +112,7 @@ function memo(book,action,row){
      rows.splice(index,1);
    }
  }
- const lines=rows.filter(r=>r[0]).map(([id,time,author,text])=>({id,time,author,text}));
+ const lines=rows.filter(r=>r[0]).map(([id,time,author,text,edited])=>({id,time,author:String(author),text:String(text),edited:String(edited||"")} ));
  if(action==='memoAppend'&&!lines.some(line=>line.id===row.id)){
    const author=row.author.trim(),text=row.text.trim();
    if(!author||author.length>256||!text||text.length>2000||!/^[a-f0-9-]{36}$/.test(row.id))
@@ -111,5 +128,6 @@ function memo(book,action,row){
  }
  return reply({lines});
 }
+
 
 
